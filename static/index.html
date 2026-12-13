@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FourNex | Triage Copilot</title>
+<style>
+:root{--navy:#12243a;--blue:#2457d6;--bg:#f3f6fb;--muted:#65748b;--line:#e1e7f0;--green:#16845b;--amber:#a96800;--red:#c53333}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:#18283d}
+header{background:var(--navy);color:white;padding:18px 5vw;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{font-size:20px;font-weight:800;letter-spacing:.2px}.brand small{display:block;font-size:11px;font-weight:500;color:#b9c7da;margin-top:3px}
+nav button{background:transparent;color:#dce6f4;border:1px solid #52657c;border-radius:9px;padding:9px 13px;margin-left:6px;cursor:pointer}
+nav button.active{background:white;color:var(--navy)}
+main{max-width:1120px;margin:26px auto;padding:0 18px}.notice{background:#fff8e8;border:1px solid #f0d69a;color:#6d4a0c;padding:12px 15px;border-radius:12px;font-size:13px;line-height:1.5;margin-bottom:18px}
+.grid{display:grid;grid-template-columns:1.15fr .85fr;gap:18px}.card{background:white;border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 5px 18px #1b35500a}
+h1{font-size:25px;margin:0 0 6px}h2{font-size:17px;margin:0 0 16px}.sub{color:var(--muted);font-size:13px;margin-bottom:18px}
+label{display:block;font-size:13px;font-weight:700;margin:13px 0 6px}
+input,textarea,select{width:100%;border:1px solid #ccd6e4;border-radius:9px;padding:11px;font:inherit;font-size:14px;background:#fff;color:#18283d}
+textarea{min-height:88px;resize:vertical}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.check{display:flex;gap:8px;align-items:flex-start;border:1px solid var(--line);padding:9px;border-radius:9px;font-size:12px;font-weight:500;margin:0}
+.check input{width:auto;margin:2px 0 0}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:17px}
+button.primary{background:var(--blue);color:white;border:0;border-radius:10px;padding:12px 17px;font-weight:700;cursor:pointer}
+button.secondary{background:#edf2fa;color:#1b3558;border:1px solid #d6e0ef;border-radius:10px;padding:11px 14px;font-weight:650;cursor:pointer}
+button:disabled{opacity:.6;cursor:not-allowed}
+.result{min-height:240px;display:flex;flex-direction:column;justify-content:center}
+.empty{color:#8491a3;text-align:center;padding:38px 12px}.decision{font-size:23px;font-weight:850;margin:8px 0}.decision.green{color:var(--green)}.decision.amber{color:var(--amber)}.decision.red{color:var(--red)}
+.pill{display:inline-block;padding:5px 9px;border-radius:99px;background:#eef2f7;color:#40516a;font-size:11px;font-weight:700}
+ul{padding-left:20px;font-size:13px;line-height:1.6}.explain{background:#f5f8fd;padding:12px;border-radius:10px;font-size:13px;line-height:1.5;margin-top:12px}
+.small{font-size:11px;color:var(--muted);line-height:1.5}.metric-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}.metric{background:white;border:1px solid var(--line);padding:15px;border-radius:13px}.metric strong{font-size:24px;display:block}.metric span{font-size:11px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;padding:11px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted)}
+.hidden{display:none}.photo{font-size:12px;color:var(--muted)}#photoPreview{max-width:100%;max-height:160px;display:none;margin-top:10px;border-radius:10px}
+@media(max-width:800px){.grid{grid-template-columns:1fr}.metric-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:480px){.two,.checks{grid-template-columns:1fr}.card{padding:15px}header{padding:15px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand">FourNex <small>HOSPITAL-TO-VILLAGE TRIAGE COPILOT · MVP DEMO</small></div>
+ <nav><button id="navTriage" class="active" onclick="showPage('triage')">New case</button><button id="navDash" onclick="showPage('dashboard')">Dashboard</button></nav>
+</header>
+<main>
+<div class="notice"><b>Hackathon demo only.</b> Not for real patient care, diagnosis, or treatment. Use synthetic cases only. Demo triggers are illustrative and require validation by qualified clinicians against approved guidelines. The health worker must make the final decision.</div>
+
+<section id="triagePage">
+ <h1>Patient triage</h1><div class="sub">Capture a synthetic case, run the safety check, and view the triage output.</div>
+ <div class="grid">
+  <div class="card">
+   <h2>1. Patient information</h2>
+   <div class="two">
+    <div><label>Patient label</label><input id="patient" value="Demo patient 001" maxlength="60"></div>
+    <div><label>Age (years)</label><input id="age" type="number" min="0" max="120" value="4"></div>
+   </div>
+   <label>Case category</label><select id="category"><option>Child fever and cough</option><option>Diarrhoea / dehydration</option><option>Wound / skin infection</option><option>General</option></select>
+   <label>Symptoms (type or use voice input)</label>
+   <textarea id="symptoms" placeholder="Describe symptoms in the health worker's words...">Child has fever and cough. Caregiver reports fast breathing.</textarea>
+   <div class="actions"><button class="secondary" onclick="startVoice()">🎙 Voice input</button><span class="small" id="voiceStatus">Browser speech recognition availability depends on browser/device.</span></div>
+   <div class="two">
+    <div><label>Temperature °C (optional)</label><input id="temp" type="number" step=".1" placeholder="e.g. 38.2"></div>
+    <div><label>Respiratory rate (optional)</label><input id="rr" type="number" placeholder="breaths/min"></div>
+   </div>
+   <label>SpO₂ % (optional)</label><input id="spo2" type="number" min="0" max="100" placeholder="e.g. 97">
+   <label>2. Danger signs — selecting any red flag forces ESCALATE</label>
+   <div class="checks">
+    <label class="check"><input type="checkbox" name="danger" value="Severe breathing difficulty">Severe breathing difficulty</label>
+    <label class="check"><input type="checkbox" name="danger" value="Unconscious or unusually difficult to wake">Unconscious / difficult to wake</label>
+    <label class="check"><input type="checkbox" name="danger" value="Seizure reported">Seizure reported</label>
+    <label class="check"><input type="checkbox" name="danger" value="Blue lips or face">Blue lips or face</label>
+    <label class="check"><input type="checkbox" name="dehydration" value="Unable to drink or breastfeed">Unable to drink / breastfeed</label>
+   </div>
+   <label>3. Other case indicators</label>
+   <div class="checks">
+    <label class="check"><input type="checkbox" name="dehydration" value="Some dehydration signs">Some dehydration signs</label>
+    <label class="check"><input type="checkbox" name="wound" value="Spreading redness or swelling">Spreading redness / swelling</label>
+    <label class="check"><input type="checkbox" name="wound" value="Pus or worsening wound">Pus / worsening wound</label>
+   </div>
+   <label>Photo (preview only — not uploaded or analysed)</label>
+   <input class="photo" id="photo" type="file" accept="image/*" onchange="previewPhoto(event)">
+   <img id="photoPreview" alt="Local photo preview">
+   <div class="actions">
+    <button class="primary" id="runBtn" onclick="runTriage()">Run triage</button>
+    <button class="secondary" onclick="loadDemo()">Load demo case</button>
+    <button class="secondary" onclick="resetForm()">Clear</button>
+   </div>
+  </div>
+  <div class="card result" id="result"><div class="empty">Your triage result will appear here.<br><br><span class="pill">Safety rules run before the explanation layer</span></div></div>
+ </div>
+</section>
+
+<section id="dashboardPage" class="hidden">
+ <h1>Case dashboard</h1><div class="sub">Local demonstration history stored in SQLite on this computer.</div>
+ <div class="metric-grid">
+  <div class="metric"><strong id="total">0</strong><span>Total demo cases</span></div>
+  <div class="metric"><strong id="localCount">0</strong><span>Treat locally</span></div>
+  <div class="metric"><strong id="referCount">0</strong><span>Refer</span></div>
+  <div class="metric"><strong id="escalateCount">0</strong><span>Escalate</span></div>
+ </div>
+ <div class="card">
+  <div class="actions" style="justify-content:space-between;margin-top:0"><h2>Recent cases</h2><button class="secondary" onclick="refreshDashboard()">Refresh</button></div>
+  <div style="overflow-x:auto"><table><thead><tr><th>ID</th><th>Time</th><th>Patient label</th><th>Category</th><th>Decision</th><th>Safety status</th></tr></thead><tbody id="caseRows"><tr><td colspan="6">No cases yet.</td></tr></tbody></table></div>
+  <p class="small">This dashboard is a prototype activity log, not a clinical record system.</p>
+  <button class="secondary" onclick="clearHistory()">Clear demo history</button>
+ </div>
+</section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+function showPage(page){
+ $('triagePage').classList.toggle('hidden',page!=='triage');
+ $('dashboardPage').classList.toggle('hidden',page!=='dashboard');
+ $('navTriage').classList.toggle('active',page==='triage');
+ $('navDash').classList.toggle('active',page==='dashboard');
+ if(page==='dashboard') refreshDashboard();
+}
+function checked(name){return [...document.querySelectorAll(`input[name="${name}"]:checked`)].map(x=>x.value)}
+function numberOrNull(id){const v=$(id).value;return v===''?null:Number(v)}
+function loadDemo(){
+ $('patient').value='Demo child 001';$('age').value=4;$('category').value='Child fever and cough';
+ $('symptoms').value='Synthetic example: child has fever, cough and caregiver reports fast breathing. This is a demo scenario, not a real patient.';
+ $('temp').value='38.2';$('rr').value='';$('spo2').value='';
+ document.querySelectorAll('input[type=checkbox]').forEach(x=>x.checked=false);
+ $('result').innerHTML='<div class="empty">Demo case loaded. Select a danger sign to demonstrate forced escalation, then click Run triage.</div>';
+}
+function resetForm(){
+ $('patient').value='Demo patient';$('age').value='';$('symptoms').value='';$('temp').value='';$('rr').value='';$('spo2').value='';
+ document.querySelectorAll('input[type=checkbox]').forEach(x=>x.checked=false);
+ $('photo').value='';$('photoPreview').style.display='none';$('result').innerHTML='<div class="empty">Form cleared.</div>';
+}
+function previewPhoto(e){
+ const f=e.target.files[0];if(!f)return;
+ const url=URL.createObjectURL(f);$('photoPreview').src=url;$('photoPreview').style.display='block';
+}
+function startVoice(){
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){$('voiceStatus').textContent='Voice input is not supported here. Please type the symptoms.';return}
+ const rec=new SR();rec.lang='en-IN';rec.interimResults=false;
+ $('voiceStatus').textContent='Listening… speak now.';
+ rec.onresult=e=>{$('symptoms').value += ($('symptoms').value?' ':'')+e.results[0][0].transcript;$('voiceStatus').textContent='Voice captured. Please verify the transcript.'};
+ rec.onerror=()=>{$('voiceStatus').textContent='Could not capture voice. Please type the symptoms.'};
+ rec.onend=()=>{if($('voiceStatus').textContent==='Listening… speak now.')$('voiceStatus').textContent='Voice session ended.'};
+ rec.start();
+}
+async function runTriage(){
+ if(!$('symptoms').value.trim()){alert('Please enter symptoms.');return}
+ if($('age').value===''||Number($('age').value)<0){alert('Please enter a valid age.');return}
+ const payload={
+  patient_label:$('patient').value||'Demo patient',age_years:Number($('age').value),category:$('category').value,
+  symptoms:$('symptoms').value,temperature_c:numberOrNull('temp'),respiratory_rate:numberOrNull('rr'),spo2:numberOrNull('spo2'),
+  danger_signs:checked('danger'),dehydration_signs:checked('dehydration'),wound_signs:checked('wound')
+ };
+ $('runBtn').disabled=true;$('runBtn').textContent='Checking…';
+ try{
+  const res=await fetch('/api/triage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  if(!res.ok)throw new Error(await res.text());
+  const data=await res.json();renderResult(data);
+ }catch(err){$('result').innerHTML='<b>Could not run triage.</b><p class="small">'+escapeHtml(err.message)+'</p>'}
+ finally{$('runBtn').disabled=false;$('runBtn').textContent='Run triage'}
+}
+function renderResult(d){
+ const cls=d.decision==='ESCALATE'?'red':d.decision==='REFER'?'amber':'green';
+ $('result').innerHTML=`
+  <div><span class="pill">CASE #${d.case_id}</span> <span class="pill">RULE CHECK COMPLETE</span></div>
+  <div class="decision ${cls}">${d.decision}</div>
+  <b style="font-size:13px">Why this result?</b>
+  <ul>${d.reasons.map(x=>'<li>'+escapeHtml(x)+'</li>').join('')}</ul>
+  <div class="explain"><b>Explanation layer · demo mode</b><br>${escapeHtml(d.explanation)}</div>
+  <p class="small"><b>Safety status:</b> ${escapeHtml(d.safety_status)}</p>
+  <p class="small">${escapeHtml(d.disclaimer)}</p>
+  <p class="small">The health worker remains responsible for following approved protocols and seeking qualified clinical support.</p>`;
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function refreshDashboard(){
+ const [statsRes,casesRes]=await Promise.all([fetch('/api/stats'),fetch('/api/cases')]);
+ const stats=await statsRes.json(),cases=await casesRes.json();
+ $('total').textContent=stats.total;$('localCount').textContent=stats.counts['TREAT LOCALLY'];
+ $('referCount').textContent=stats.counts['REFER'];$('escalateCount').textContent=stats.counts['ESCALATE'];
+ $('caseRows').innerHTML=cases.length?cases.map(c=>`<tr><td>${c.id}</td><td>${new Date(c.created_at).toLocaleString()}</td><td>${escapeHtml(c.patient_label)}</td><td>${escapeHtml(c.category)}</td><td><b>${c.decision}</b></td><td>${escapeHtml(c.safety_status)}</td></tr>`).join(''):'<tr><td colspan="6">No cases yet.</td></tr>';
+}
+async function clearHistory(){
+ if(!confirm('Delete all locally stored demo cases?'))return;
+ await fetch('/api/cases',{method:'DELETE'});refreshDashboard();
+}
+</script>
+</body>
+</html>
